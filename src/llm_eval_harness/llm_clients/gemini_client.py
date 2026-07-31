@@ -65,6 +65,42 @@ class GeminiClient(BaseLLMClient):
             model=self.model,
         )
 
+    @retry(
+        stop=stop_after_attempt(6),
+        wait=wait_exponential(multiplier=3, min=3, max=60),
+        retry=retry_if_exception_type(Exception),
+        reraise=True,
+    )
+    async def _acall_api(self, user_prompt: str, system_prompt: str):
+        return await self.client.aio.models.generate_content(
+            model=self.model,
+            contents=user_prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+            ),
+        )
+
+    async def aquery(self, question: str, context: str | None = None) -> LLMResponse:
+        if context:
+            system_prompt = WITH_CONTEXT_SYSTEM_PROMPT
+            user_prompt = f"Context:\n{context}\n\nQuestion:\n{question}"
+        else:
+            system_prompt = NO_CONTEXT_SYSTEM_PROMPT
+            user_prompt = question
+
+        try:
+            response = await self._acall_api(user_prompt, system_prompt)
+        except Exception as e:
+            logger.error(f"Gemini async API call failed after retries: {e}")
+            raise LLMClientError(f"Gemini async API call failed after retries: {e}") from e
+
+        usage = response.usage_metadata
+        return LLMResponse(
+            text=response.text.strip() if response.text else "",
+            input_tokens=usage.prompt_token_count or 0,
+            output_tokens=usage.candidates_token_count or 0,
+            model=self.model,
+        )
 
 if __name__ == "__main__":
     client = GeminiClient()
