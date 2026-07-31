@@ -1,5 +1,11 @@
 from google import genai
 from google.genai import types
+from tenacity import (
+    retry,
+    stop_after_attempt,
+    wait_exponential,
+    retry_if_exception_type,
+)
 
 from llm_eval_harness.config.exceptions import LLMClientError
 from llm_eval_harness.config.logging_config import logger
@@ -22,6 +28,21 @@ class GeminiClient(BaseLLMClient):
         self.model = model or settings.llm_model
         self.client = genai.Client(api_key=settings.gemini_api_key)
 
+    @retry(
+        stop=stop_after_attempt(5),
+        wait=wait_exponential(multiplier=2, min=2, max=60),
+        retry=retry_if_exception_type(Exception),
+        reraise=True,
+    )
+    def _call_api(self, user_prompt: str, system_prompt: str):
+        return self.client.models.generate_content(
+            model=self.model,
+            contents=user_prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+            ),
+        )
+
     def query(self, question: str, context: str | None = None) -> LLMResponse:
         if context:
             system_prompt = WITH_CONTEXT_SYSTEM_PROMPT
@@ -31,17 +52,10 @@ class GeminiClient(BaseLLMClient):
             user_prompt = question
 
         try:
-            response = self.client.models.generate_content(
-                model=self.model,
-                contents=user_prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=system_prompt,
-                    temperature=0.0,
-                ),
-            )
+            response = self._call_api(user_prompt, system_prompt)
         except Exception as e:
-            logger.error(f"Gemini API call failed: {e}")
-            raise LLMClientError(f"Gemini API call failed: {e}") from e
+            logger.error(f"Gemini API call failed after retries: {e}")
+            raise LLMClientError(f"Gemini API call failed after retries: {e}") from e
 
         usage = response.usage_metadata
         return LLMResponse(
