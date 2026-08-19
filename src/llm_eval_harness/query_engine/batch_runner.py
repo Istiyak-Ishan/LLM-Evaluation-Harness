@@ -22,29 +22,36 @@ class QAResult:
     no_context_response: LLMResponse
     with_context_response: LLMResponse
 
+async def query_no_context(client: GeminiClient, qa: QAPair, cache: dict) -> LLMResponse:
+    cached = get_cached(cache, qa.id, with_context=False)
+    if cached is not None:
+        logger.info(f"Cache HIT: {qa.id} (no context)")
+        return LLMResponse(**cached)
+
+    response = await client.aquery(qa.question)
+    set_cached(cache, qa.id, with_context=False, response_dict=response.model_dump())
+    await asyncio.sleep(MIN_SECONDS_BETWEEN_REQUESTS)
+    return response
+
+
+async def query_with_context(client: GeminiClient, qa: QAPair, cache: dict) -> LLMResponse:
+    cached = get_cached(cache, qa.id, with_context=True)
+    if cached is not None:
+        logger.info(f"Cache HIT: {qa.id} (with context)")
+        return LLMResponse(**cached)
+
+    response = await client.aquery(qa.question, context=qa.context)
+    set_cached(cache, qa.id, with_context=True, response_dict=response.model_dump())
+    await asyncio.sleep(MIN_SECONDS_BETWEEN_REQUESTS)
+    return response
+
 
 async def _run_single(
     client: GeminiClient, qa: QAPair, semaphore: asyncio.Semaphore, cache: dict
 ) -> QAResult:
     async with semaphore:
-        cached_no_ctx = get_cached(cache, qa.id, with_context=False)
-        if cached_no_ctx is not None:
-            no_ctx = LLMResponse(**cached_no_ctx)
-            logger.info(f"Cache HIT: {qa.id} (no context)")
-        else:
-            no_ctx = await client.aquery(qa.question)
-            set_cached(cache, qa.id, with_context=False, response_dict=no_ctx.model_dump())
-            await asyncio.sleep(MIN_SECONDS_BETWEEN_REQUESTS)
-
-        cached_with_ctx = get_cached(cache, qa.id, with_context=True)
-        if cached_with_ctx is not None:
-            with_ctx = LLMResponse(**cached_with_ctx)
-            logger.info(f"Cache HIT: {qa.id} (with context)")
-        else:
-            with_ctx = await client.aquery(qa.question, context=qa.context)
-            set_cached(cache, qa.id, with_context=True, response_dict=with_ctx.model_dump())
-            await asyncio.sleep(MIN_SECONDS_BETWEEN_REQUESTS)
-
+        no_ctx = await query_no_context(client, qa, cache)
+        with_ctx = await query_with_context(client, qa, cache)
         return QAResult(qa_pair=qa, no_context_response=no_ctx, with_context_response=with_ctx)
 
 
