@@ -1,4 +1,7 @@
+import argparse
 import asyncio
+import json
+from pathlib import Path
 from dataclasses import dataclass
 
 from llm_eval_harness.data.loader import load_qa_dataset
@@ -9,7 +12,7 @@ from llm_eval_harness.llm_clients.usage_tracker import UsageTracker
 from llm_eval_harness.config.logging_config import logger
 
 MAX_CONCURRENT_REQUESTS = 1
-MIN_SECONDS_BETWEEN_REQUESTS = 5 # 60s / 5 requests-per-minute, +buffer
+MIN_SECONDS_BETWEEN_REQUESTS = 5  # 60s / 5 requests-per-minute, +buffer
 
 
 @dataclass
@@ -48,11 +51,45 @@ async def run_batch(qa_pairs: list[QAPair]) -> tuple[list[QAResult], UsageTracke
     return results, tracker
 
 
+def parse_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--test",
+        action="store_true",
+        help="Run on only the first 5 QA pairs instead of the full 50.",
+    )
+    return parser.parse_args()
+
+
 async def main():
-    qa_pairs = load_qa_dataset()[:5]  # test with 5 first
+    args = parse_args()
+    qa_pairs = load_qa_dataset()
+    if args.test:
+        qa_pairs = qa_pairs[:5]
+        logger.info(f"TEST MODE: running on {len(qa_pairs)} QA pairs")
+    else:
+        logger.info(f"FULL RUN: running on {len(qa_pairs)} QA pairs")
+
     results, tracker = await run_batch(qa_pairs)
     tracker.log_summary()
     logger.info(f"Batch complete: {len(results)} QA pairs processed")
+
+    output_path = Path("data/processed/batch_results_test.json" if args.test else "data/processed/batch_results.json")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    serializable = [
+        {
+            "qa_id": r.qa_pair.id,
+            "question": r.qa_pair.question,
+            "context": r.qa_pair.context,
+            "category": r.qa_pair.category,
+            "no_context_response": r.no_context_response.model_dump(),
+            "with_context_response": r.with_context_response.model_dump(),
+        }
+        for r in results
+    ]
+    output_path.write_text(json.dumps(serializable, indent=2, ensure_ascii=False), encoding="utf-8")
+    logger.info(f"Results saved to {output_path}")
 
 
 if __name__ == "__main__":
