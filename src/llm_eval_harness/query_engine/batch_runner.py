@@ -10,6 +10,7 @@ from llm_eval_harness.llm_clients.base import LLMResponse
 from llm_eval_harness.llm_clients.gemini_client import GeminiClient
 from llm_eval_harness.llm_clients.usage_tracker import UsageTracker
 from llm_eval_harness.config.logging_config import logger
+from llm_eval_harness.query_engine.cache import load_cache, save_cache, get_cached, set_cached
 
 MAX_CONCURRENT_REQUESTS = 1
 MIN_SECONDS_BETWEEN_REQUESTS = 5  # 60s / 5 requests-per-minute, +buffer
@@ -23,13 +24,27 @@ class QAResult:
 
 
 async def _run_single(
-    client: GeminiClient, qa: QAPair, semaphore: asyncio.Semaphore
+    client: GeminiClient, qa: QAPair, semaphore: asyncio.Semaphore, cache: dict
 ) -> QAResult:
     async with semaphore:
-        no_ctx = await client.aquery(qa.question)
-        await asyncio.sleep(MIN_SECONDS_BETWEEN_REQUESTS)
-        with_ctx = await client.aquery(qa.question, context=qa.context)
-        await asyncio.sleep(MIN_SECONDS_BETWEEN_REQUESTS)
+        cached_no_ctx = get_cached(cache, qa.id, with_context=False)
+        if cached_no_ctx is not None:
+            no_ctx = LLMResponse(**cached_no_ctx)
+            logger.info(f"Cache HIT: {qa.id} (no context)")
+        else:
+            no_ctx = await client.aquery(qa.question)
+            set_cached(cache, qa.id, with_context=False, response_dict=no_ctx.model_dump())
+            await asyncio.sleep(MIN_SECONDS_BETWEEN_REQUESTS)
+
+        cached_with_ctx = get_cached(cache, qa.id, with_context=True)
+        if cached_with_ctx is not None:
+            with_ctx = LLMResponse(**cached_with_ctx)
+            logger.info(f"Cache HIT: {qa.id} (with context)")
+        else:
+            with_ctx = await client.aquery(qa.question, context=qa.context)
+            set_cached(cache, qa.id, with_context=True, response_dict=with_ctx.model_dump())
+            await asyncio.sleep(MIN_SECONDS_BETWEEN_REQUESTS)
+
         return QAResult(qa_pair=qa, no_context_response=no_ctx, with_context_response=with_ctx)
 
 
@@ -37,8 +52,9 @@ async def run_batch(qa_pairs: list[QAPair]) -> tuple[list[QAResult], UsageTracke
     client = GeminiClient()
     tracker = UsageTracker()
     semaphore = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
+    cache = load_cache()
 
-    tasks = [_run_single(client, qa, semaphore) for qa in qa_pairs]
+    tasks = [_run_single(client, qa, semaphore, cache) for qa in qa_pairs]
     results: list[QAResult] = []
 
     for i, coro in enumerate(asyncio.as_completed(tasks), start=1):
@@ -46,6 +62,7 @@ async def run_batch(qa_pairs: list[QAPair]) -> tuple[list[QAResult], UsageTracke
         tracker.record(result.no_context_response)
         tracker.record(result.with_context_response)
         results.append(result)
+        save_cache(cache)
         logger.info(f"[{i}/{len(qa_pairs)}] Completed: {result.qa_pair.id}")
 
     return results, tracker
