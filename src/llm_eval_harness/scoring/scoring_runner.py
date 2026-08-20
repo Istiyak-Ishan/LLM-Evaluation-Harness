@@ -9,14 +9,16 @@ from llm_eval_harness.config.logging_config import logger
 
 MIN_SECONDS_BETWEEN_JUDGE_CALLS = 5  # same throttle as batch_runner, judge also calls Gemini
 
-BATCH_RESULTS_PATH = Path("data/processed/batch_results.json")
-SCORES_OUTPUT_PATH = Path("data/processed/scores.json")
 
 
-async def run_scoring():
+
+async def run_scoring(test: bool = False):
     qa_pairs = {qa.id: qa for qa in load_qa_dataset()}
 
-    with open(BATCH_RESULTS_PATH, "r", encoding="utf-8") as f:
+    batch_results_path = Path("data/processed/batch_results_test.json" if test else "data/processed/batch_results.json")
+    scores_output_path = Path("data/processed/scores_test.json" if test else "data/processed/scores.json")
+
+    with open(batch_results_path, "r", encoding="utf-8") as f:
         results = json.load(f)
 
     client = GeminiClient()
@@ -35,9 +37,9 @@ async def run_scoring():
         if i < len(results):
             await asyncio.sleep(MIN_SECONDS_BETWEEN_JUDGE_CALLS)
 
-    SCORES_OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    SCORES_OUTPUT_PATH.write_text(json.dumps(scores, indent=2, ensure_ascii=False), encoding="utf-8")
-    logger.info(f"Scores saved to {SCORES_OUTPUT_PATH}")
+    scores_output_path.parent.mkdir(parents=True, exist_ok=True)
+    scores_output_path.write_text(json.dumps(scores, indent=2, ensure_ascii=False), encoding="utf-8")
+    logger.info(f"Scores saved to {scores_output_path}")
 
 
 if __name__ == "__main__":

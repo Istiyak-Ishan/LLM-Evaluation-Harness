@@ -2,12 +2,13 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-METRICS_PATH = Path("reports/metrics_summary.json")
-REPORT_OUTPUT_PATH = Path("reports/evaluation_report.md")
 
 
-def generate_report():
-    metrics = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+def generate_report(test: bool = False):
+    metrics_path = Path("reports/metrics_summary_test.json" if test else "reports/metrics_summary.json")
+    report_output_path = Path("reports/evaluation_report_test.md" if test else "reports/evaluation_report.md")
+
+    metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
 
     category_rows = "\n".join(
         f"| {category.replace('_', ' ').title()} | {accuracy * 100:.1f}% |"
@@ -43,9 +44,9 @@ def generate_report():
 - The weakest category was identified by comparing per-category accuracy above — categories below the overall average may indicate areas where the model struggles most.
 """
 
-    REPORT_OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    REPORT_OUTPUT_PATH.write_text(report, encoding="utf-8")
-    print(f"Report saved to {REPORT_OUTPUT_PATH}")
+    report_output_path.parent.mkdir(parents=True, exist_ok=True)
+    report_output_path.write_text(report, encoding="utf-8")
+    print(f"Report saved to {report_output_path}")
 
 
 if __name__ == "__main__":

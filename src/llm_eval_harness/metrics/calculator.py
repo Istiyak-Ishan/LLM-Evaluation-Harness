@@ -16,8 +16,9 @@ class MetricsSummary(BaseModel):
     accuracy_by_category: dict[str, float]
 
 
-def load_scores() -> list[dict]:
-    return json.loads(SCORES_PATH.read_text(encoding="utf-8"))
+def load_scores(test: bool = False) -> list[dict]:
+    path = Path("data/processed/scores_test.json" if test else "data/processed/scores.json")
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def compute_metrics(scores: list[dict]) -> MetricsSummary:
