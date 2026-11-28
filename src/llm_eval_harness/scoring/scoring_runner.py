@@ -68,10 +68,6 @@ async def run_scoring(
     else:
         logger.info(f"Scoring with judge: {judge_cfg.run_id}")
 
-    qa_pairs = {
-        qa.id: qa
-        for qa in load_qa_dataset(str(qa_dataset_path) if qa_dataset_path else None)
-    }
     processed_dir = Path(data_dir) / "processed"
     multi_batch_path = processed_dir / (
         "multi_batch_results_test.json" if test else "multi_batch_results.json"
@@ -80,9 +76,11 @@ async def run_scoring(
         "batch_results_test.json" if test else "batch_results.json"
     )
 
+    recorded_dataset_path = ""
     if multi_batch_path.exists():
         multi_payload = json.loads(multi_batch_path.read_text(encoding="utf-8"))
         candidate_entries = multi_payload.get("candidates", [])
+        recorded_dataset_path = str(multi_payload.get("dataset_path", "") or "")
     elif legacy_batch_path.exists():
         legacy_rows = json.loads(legacy_batch_path.read_text(encoding="utf-8"))
         first_cand = cfg.candidates[0]
@@ -100,6 +98,12 @@ async def run_scoring(
         raise DatasetError(
             f"Batch results not found at {multi_batch_path} or {legacy_batch_path}. Run 'query' first."
         )
+
+    effective_dataset_path = qa_dataset_path or (recorded_dataset_path or None)
+    qa_pairs = {
+        qa.id: qa
+        for qa in load_qa_dataset(str(effective_dataset_path) if effective_dataset_path else None)
+    }
 
     cache = DiskResponseCache(exec_cfg.cache_dir) if exec_cfg.use_cache else None
     semaphore = asyncio.Semaphore(exec_cfg.max_concurrency)
@@ -146,6 +150,7 @@ async def run_scoring(
     )
     multi_scores_payload = {
         "test": test,
+        "dataset_path": str(effective_dataset_path or ""),
         "judge": {
             "provider": judge_cfg.provider,
             "model": judge_cfg.model,

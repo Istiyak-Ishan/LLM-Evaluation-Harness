@@ -43,7 +43,7 @@ class ModelConfig(BaseModel):
 
 
 class ExecutionConfig(BaseModel):
-    """Runtime concurrency, resilience, and caching configuration."""
+    """Runtime concurrency, resilience, caching, and statistical configuration."""
 
     max_concurrency: int = Field(default=5, ge=1)
     timeout_seconds: float = Field(default=60.0, gt=0)
@@ -54,6 +54,8 @@ class ExecutionConfig(BaseModel):
     temperature: float = Field(default=0.0, ge=0.0, le=2.0)
     use_cache: bool = True
     cache_dir: str = settings.eval_cache_dir
+    bootstrap_resamples: int = Field(default=1000, ge=10)
+    bootstrap_seed: int = 42
 
 
 class HarnessConfig(BaseModel):

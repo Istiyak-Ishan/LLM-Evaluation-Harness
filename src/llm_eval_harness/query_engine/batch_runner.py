@@ -199,6 +199,10 @@ def _serialize_qa_results(results: list[QAResult]) -> list[dict]:
             "qa_id": r.qa_pair.id,
             "question": r.qa_pair.question,
             "context": r.qa_pair.context,
+            "reference_answer": r.qa_pair.reference_answer,
+            "answerable": r.qa_pair.answerable,
+            "language": r.qa_pair.language,
+            "difficulty": r.qa_pair.difficulty,
             "category": r.qa_pair.category.value
             if hasattr(r.qa_pair.category, "value")
             else str(r.qa_pair.category),
@@ -215,6 +219,7 @@ async def run_multi_batch(
     *,
     test: bool = False,
     data_dir: str | Path = "data",
+    dataset_path: str | Path | None = None,
 ) -> dict:
     """Evaluate all configured candidate models and persist batch artifacts."""
     exec_cfg = config.execution
@@ -253,7 +258,11 @@ async def run_multi_batch(
     processed_dir.mkdir(parents=True, exist_ok=True)
 
     multi_path = processed_dir / ("multi_batch_results_test.json" if test else "multi_batch_results.json")
-    payload = {"test": test, "candidates": candidate_entries}
+    payload = {
+        "test": test,
+        "dataset_path": str(dataset_path) if dataset_path else "",
+        "candidates": candidate_entries,
+    }
     multi_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     logger.info(f"Multi-model batch results saved to {multi_path}")
 
