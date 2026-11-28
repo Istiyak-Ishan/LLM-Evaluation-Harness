@@ -19,6 +19,7 @@ from llm_eval_harness.data.loader import load_qa_dataset, validate_qa_dataset
 from llm_eval_harness.metrics.calculator import run_metrics
 from llm_eval_harness.providers.registry import ProviderRegistry
 from llm_eval_harness.query_engine.batch_runner import run_multi_batch
+from llm_eval_harness.reporting.html_report import render_html_report
 from llm_eval_harness.reporting.report_generator import generate_report
 from llm_eval_harness.scoring.scoring_runner import run_scoring
 
@@ -74,6 +75,10 @@ BootstrapResamplesOpt = Annotated[
 BootstrapSeedOpt = Annotated[
     int | None,
     typer.Option("--bootstrap-seed", help="Random seed for bootstrap resampling."),
+]
+HtmlReportOpt = Annotated[
+    bool,
+    typer.Option("--html-report/--no-html-report", help="Generate self-contained HTML report."),
 ]
 
 
@@ -236,10 +241,30 @@ def metrics(
 @app.command()
 def report(
     test: TestOpt = False,
+    html_report: HtmlReportOpt = False,
 ) -> None:
-    """Step 4: Generate Markdown and JSON evaluation reports."""
-    output = generate_report(test=test)
+    """Step 4: Generate Markdown, JSON, and optional HTML evaluation reports."""
+    output = generate_report(test=test, html_report=html_report)
     typer.echo(f"Report saved to {output}")
+
+
+@app.command("render-report")
+def render_report(
+    run_json: Annotated[
+        Path,
+        typer.Argument(help="Path to an evaluation_report.json file."),
+    ],
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Output HTML path (defaults to <run>.html)."),
+    ] = None,
+) -> None:
+    """Render a standalone, self-contained HTML report from a saved JSON run file."""
+    if not run_json.exists():
+        typer.secho(f"Run JSON not found: {run_json}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1)
+    out_path = render_html_report(run_json, output_path=output)
+    typer.secho(f"HTML report saved to {out_path}", fg=typer.colors.GREEN)
 
 
 @app.command()
@@ -255,6 +280,7 @@ def run_all(
     max_concurrency: ConcurrencyOpt = None,
     bootstrap_resamples: BootstrapResamplesOpt = None,
     bootstrap_seed: BootstrapSeedOpt = None,
+    html_report: HtmlReportOpt = False,
 ) -> None:
     """Run the full pipeline end-to-end: query -> score -> metrics -> report."""
     cfg = _resolve_config(
@@ -284,7 +310,7 @@ def run_all(
     )
 
     logger.info("=== STEP 4/4: Generating report ===")
-    output = generate_report(test=test)
+    output = generate_report(test=test, html_report=html_report)
     logger.info(f"Pipeline complete. See {output}")
 
 

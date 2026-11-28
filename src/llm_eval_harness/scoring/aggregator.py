@@ -23,6 +23,11 @@ class QAScore(BaseModel):
     language: str = "en"
     difficulty: str = "medium"
     answerable: bool = True
+    question: str = ""
+    context: str = ""
+    reference_answer: str = ""
+    no_context_answer: str = ""
+    model_answer: str = ""
     semantic_similarity_no_context: float
     semantic_similarity_with_context: float
     judge_verdict: JudgeVerdict
@@ -125,6 +130,11 @@ async def score_qa_result(
         language=qa.language,
         difficulty=qa.difficulty,
         answerable=qa.answerable,
+        question=qa.question,
+        context=qa.context,
+        reference_answer=ref,
+        no_context_answer=no_context_answer,
+        model_answer=with_context_answer,
         semantic_similarity_no_context=sim_no_ctx,
         semantic_similarity_with_context=sim_with_ctx,
         judge_verdict=verdict,

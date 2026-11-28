@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from llm_eval_harness.config.logging_config import logger
+from llm_eval_harness.reporting.html_report import render_html_report
 
 
 def _fmt_ci(ci: dict | None, *, as_pct: bool = True) -> str:
@@ -160,6 +161,7 @@ def generate_report(
     *,
     reports_dir: str | Path = "reports",
     data_dir: str | Path = "data",
+    html_report: bool = False,
 ) -> Path:
     reports_path = Path(reports_dir)
     processed_path = Path(data_dir) / "processed"
@@ -209,6 +211,9 @@ def generate_report(
         encoding="utf-8",
     )
     logger.info(f"Reports saved to {md_output_path} and {json_output_path}")
+    if html_report:
+        html_output_path = render_html_report(json_output_path)
+        logger.info(f"Self-contained HTML report saved to {html_output_path}")
     return md_output_path
 
 

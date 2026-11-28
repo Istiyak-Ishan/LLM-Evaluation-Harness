@@ -9,6 +9,8 @@ data/processed/*
 !data/processed/.gitkeep
 reports/*
 !reports/.gitkeep
+!reports/sample_benchmark_v2.json
+!reports/sample_benchmark_v2.html
 *.log
 .pytest_cache/
 .cache/

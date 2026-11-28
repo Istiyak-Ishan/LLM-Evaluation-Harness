@@ -22,12 +22,18 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+dashboard = [
+    "pandas>=2.0.0",
+    "streamlit>=1.40.0",
+]
 dev = [
     "mypy>=1.14.0",
+    "pandas>=2.0.0",
     "pytest>=9.0.0",
     "pytest-asyncio>=1.0.0",
     "pytest-cov>=7.0.0",
     "ruff>=0.9.0",
+    "streamlit>=1.40.0",
     "types-PyYAML>=6.0.12",
 ]
 
