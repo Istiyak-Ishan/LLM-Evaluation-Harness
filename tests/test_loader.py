@@ -1,12 +1,17 @@
 import json
+from pathlib import Path
 
 import pytest
 
 from llm_eval_harness.config.exceptions import DatasetError
+from llm_eval_harness.config.settings import settings
+from llm_eval_harness.data.generate_dataset import generate_dataset
 from llm_eval_harness.data.loader import load_qa_dataset
 
 
 def test_load_valid_dataset():
+    if not Path(settings.qa_dataset_path).exists():
+        generate_dataset()
     pairs = load_qa_dataset()
     assert len(pairs) == 50
     assert len(set(p.id for p in pairs)) == 50

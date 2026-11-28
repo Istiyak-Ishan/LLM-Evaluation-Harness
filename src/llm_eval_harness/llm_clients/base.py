@@ -1,15 +1,11 @@
 from abc import ABC, abstractmethod
-from pydantic import BaseModel
 
-
-class LLMResponse(BaseModel):
-    text: str
-    input_tokens: int
-    output_tokens: int
-    model: str
+from llm_eval_harness.providers.base import LLMResponse
 
 
 class BaseLLMClient(ABC):
+    """Legacy client ABC preserved for backward compatibility."""
+
     @abstractmethod
     def query(self, question: str, context: str | None = None) -> LLMResponse:
         """Query the LLM with an optional context. If context is None, ask without grounding."""
