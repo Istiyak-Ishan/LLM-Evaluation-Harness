@@ -22,7 +22,7 @@ All notable changes to **LLM Evaluation Harness** are documented in this file.
   - `llm-eval validate-data` CLI command verifying schema, duplicate IDs, and slice counts.
 - **Reporting, Dashboard, CI, & Containers:**
   - Self-contained HTML report generator (`--html-report` and `llm-eval render-report <run.json>`) with KPI cards, comparison charts, slice tables, and an interactive Failure & Case Inspector.
-  - Deployable Streamlit dashboard (`app/dashboard.py`) with Model A vs. Model B side-by-side flip diff view and committed `reports/sample_benchmark_v2.*` artifacts.
+  - Deployable Streamlit dashboard (`app/dashboard.py`) with Model A vs. Model B side-by-side flip diff view, loading live multi-provider results (`reports/benchmark_v2_live.*`, `configs/benchmark_v2_live.yaml`) with fallback to committed `reports/sample_benchmark_v2.*` artifacts.
   - GitHub Actions CI (`.github/workflows/ci.yml`), Ruff + Mypy enforcement, `--cov-fail-under=80` offline test suite, `Dockerfile`, `docker-compose.yml`, and `Makefile`.
 
 ## [0.1.0] - Initial v1 Baseline

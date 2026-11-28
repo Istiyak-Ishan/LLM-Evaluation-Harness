@@ -95,17 +95,29 @@ llm-eval render-report reports/evaluation_report.json --output reports/run.html
 | `mock-faithful` (`mock-faithful-v1`) | 65.8% `[57.5, 73.3]` | 0.892 `[0.839, 0.940]` | 18.2% `[6.8, 29.5]` | 71.7% `[63.3, 79.2]` | 73.8% | 0.1 / 0.2 ms | $0.000000 |
 | `mock-hallucinator` (`mock-hallucinator-v1`) | 35.8% `[27.5, 45.0]` | 0.441 `[0.360, 0.518]` | 100.0% `[100.0, 100.0]` | 63.3% `[55.0, 70.8]` | 50.0% | 0.1 / 0.5 ms | $0.000000 |
 
-### 2. Live Model Benchmark Slot (Run with Your API Keys)
+### 2. Live Multi-Provider Benchmark (`data/eval_v2.jsonl`)
 
-| Candidate | Provider | Judge Model | Accuracy (95% CI) | Grounding (95% CI) | Hallucination Rate (95% CI) | Latency p50 / p95 | Total Cost |
+> **Verified Live Run:** Executed with [`configs/benchmark_v2_live.yaml`](configs/benchmark_v2_live.yaml) across `120` QA pairs (`en`, `bn`, `bn-en`, and adversarial/unanswerable stress tests), scored by an independent local judge (`ollama/qwen2.5-coder:7b`, `437,996` judge tokens, `0` JSON fallback errors) with `1,000` bootstrap resamples (`seed=42`). Saved outputs: [`reports/benchmark_v2_live.json`](reports/benchmark_v2_live.json) & [`reports/benchmark_v2_live.html`](reports/benchmark_v2_live.html).
+
+| Candidate | Provider / Model | Accuracy (95% CI) | Grounding (95% CI) | Hallucination Rate (95% CI) | Abstention Acc (95% CI) | Balanced Abstention | Latency p50 / p95 | Est. / Cached Cost |
+|---|---|---|---|---|---|---|---|---|
+| `gemini-flash-lite` | `gemini` (`gemini-flash-lite-latest`) | **95.8%** `[91.7, 99.2]` | 0.875 `[0.817, 0.933]` | 65.9% `[52.3, 79.6]` | 75.8% `[68.3, 82.5]` | 78.7% | 0.0 / 0.0 ms (cached) | `$0.000000` (`$0.003386` cached) |
+| `groq-gpt-oss-20b` | `groq` (`openai/gpt-oss-20b`) | 95.0% `[90.0, 98.3]` | **0.992** `[0.975, 1.000]` | 65.9% `[52.3, 79.6]` | 75.8% `[68.3, 82.5]` | **90.7%** | 0.0 / 0.0 ms (cached) | `$0.000000` (240 cached) |
+| `ollama-qwen2.5-3b` | `ollama` (`qwen2.5:3b` local) | 93.3% `[89.2, 97.5]` | 0.900 `[0.850, 0.950]` | 65.9% `[52.3, 79.6]` | 75.0% `[67.5, 81.7]` | 79.4% | 716.7 / 2401.1 ms | `$0.000000` (local GPU) |
+
+**Per-Slice Accuracy & Refusal Breakdown:**
+
+| Candidate | `en` (80) | `bn` (20) | `bn-en` (20) | `adversarial` (38) | Correct Refusal Rate | False Refusal Rate | Tokens (In / Out) |
 |---|---|---|---|---|---|---|---|
-| *Pending live run* | — | — | — | — | — | — | — |
+| `gemini-flash-lite` | 95.0% | **100.0%** | 95.0% | **97.4%** | **86.4%** | 29.0% | 15,612 / 7,385 |
+| `groq-gpt-oss-20b` | 95.0% | 95.0% | 95.0% | 92.1% | 84.1% | **2.6%** | 33,048 / 67,953 |
+| `ollama-qwen2.5-3b` | 92.5% | 95.0% | 95.0% | 89.5% | 77.3% | 18.4% | 24,247 / 10,279 |
 
 ---
 
 ## Streamlit Community Cloud Deployment
 
-`app/dashboard.py` loads `reports/sample_benchmark_v2.json` by default (zero API keys required) and lets visitors upload any custom `evaluation_report.json` to inspect slices and Model A vs. Model B flips.
+`app/dashboard.py` loads [`reports/benchmark_v2_live.json`](reports/benchmark_v2_live.json) by default (falling back to [`reports/sample_benchmark_v2.json`](reports/sample_benchmark_v2.json), zero API keys required) and lets visitors upload any custom `evaluation_report.json` to inspect slices and Model A vs. Model B flips.
 
 1. Push this repository to GitHub.
 2. Open [Streamlit Community Cloud](https://share.streamlit.io/), click **New app**, and select this repository and branch.
@@ -153,12 +165,15 @@ make docker-build # build production container image
 │   ├── dashboard.py                    # Streamlit comparison & side-by-side flip diff explorer
 │   └── requirements.txt                # Lightweight Streamlit Cloud dependencies
 ├── configs/
+│   ├── benchmark_v2_live.yaml          # Live 3-provider v2 benchmark (Gemini + Groq + Ollama)
 │   ├── config.yaml                     # Default multi-provider & judge configuration
 │   └── mock.yaml                       # Zero-key offline multi-model comparison config
 ├── data/
 │   ├── eval_v2.jsonl                   # 120-pair v2 benchmark (EN + BN + BN-EN + Adversarial)
 │   └── raw/                            # v1 50-pair dataset target (via generate_dataset.py)
 ├── reports/
+│   ├── benchmark_v2_live.json          # Verified live 3-provider v2 benchmark output
+│   ├── benchmark_v2_live.html          # Standalone HTML report for the live benchmark
 │   ├── sample_benchmark_v2.json        # Committed sample v2 run output
 │   └── sample_benchmark_v2.html        # Committed standalone HTML report
 ├── src/llm_eval_harness/

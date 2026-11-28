@@ -8,6 +8,7 @@ import pandas as pd
 import streamlit as st
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_LIVE_PATH = REPO_ROOT / "reports" / "benchmark_v2_live.json"
 DEFAULT_SAMPLE_PATH = REPO_ROOT / "reports" / "sample_benchmark_v2.json"
 
 st.set_page_config(
@@ -32,6 +33,10 @@ def _fmt_ci(ci: dict[str, Any] | None, *, as_pct: bool = True) -> str:
 def _load_report(uploaded_file: Any) -> tuple[dict[str, Any] | None, str]:
     if uploaded_file is not None:
         return json.loads(uploaded_file.getvalue().decode("utf-8")), uploaded_file.name
+    if DEFAULT_LIVE_PATH.exists():
+        return json.loads(DEFAULT_LIVE_PATH.read_text(encoding="utf-8")), str(
+            DEFAULT_LIVE_PATH.name
+        )
     if DEFAULT_SAMPLE_PATH.exists():
         return json.loads(DEFAULT_SAMPLE_PATH.read_text(encoding="utf-8")), str(
             DEFAULT_SAMPLE_PATH.name
@@ -84,12 +89,14 @@ def main() -> None:
     with st.sidebar:
         st.header("Run Input")
         uploaded = st.file_uploader("Upload evaluation_report.json", type=["json"])
-        st.caption("Defaults to `reports/sample_benchmark_v2.json` for zero-key exploration.")
+        st.caption(
+            "Defaults to `reports/benchmark_v2_live.json` (or `sample_benchmark_v2.json` fallback)."
+        )
 
     report_data, source_label = _load_report(uploaded)
     if report_data is None:
         st.error(
-            "No sample benchmark found at `reports/sample_benchmark_v2.json`. Upload a run JSON file."
+            "No benchmark report found in `reports/`. Upload an `evaluation_report.json` file."
         )
         return
 
