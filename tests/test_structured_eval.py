@@ -23,7 +23,9 @@ from llm_eval_harness.scoring.llm_judge import (
 )
 
 
-def _sample_qa(*, answerable: bool = True, language: str = "en", difficulty: str = "medium") -> QAPair:
+def _sample_qa(
+    *, answerable: bool = True, language: str = "en", difficulty: str = "medium"
+) -> QAPair:
     return QAPair(
         id="qa_sample",
         question="What is the approved rate limit?",
@@ -317,7 +319,16 @@ def test_validate_data_cli_v1_v2_and_failure(tmp_path):
     # Missing v2 metadata should fail strict v2 validation
     missing_meta = tmp_path / "missing_v2.jsonl"
     missing_meta.write_text(
-        json.dumps({"id": "m1", "question": "Q", "context": "C", "ground_truth": "A", "category": "factual"}) + "\n",
+        json.dumps(
+            {
+                "id": "m1",
+                "question": "Q",
+                "context": "C",
+                "ground_truth": "A",
+                "category": "factual",
+            }
+        )
+        + "\n",
         encoding="utf-8",
     )
     res_missing = runner.invoke(app, ["validate-data", str(missing_meta), "--v2"])

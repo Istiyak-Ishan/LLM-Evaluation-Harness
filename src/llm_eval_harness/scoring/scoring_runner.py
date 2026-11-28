@@ -145,9 +145,7 @@ async def run_scoring(
 
     judge_tracker.log_summary(label=f"Judge [{judge_cfg.run_id}]")
 
-    multi_scores_path = processed_dir / (
-        "multi_scores_test.json" if test else "multi_scores.json"
-    )
+    multi_scores_path = processed_dir / ("multi_scores_test.json" if test else "multi_scores.json")
     multi_scores_payload = {
         "test": test,
         "dataset_path": str(effective_dataset_path or ""),

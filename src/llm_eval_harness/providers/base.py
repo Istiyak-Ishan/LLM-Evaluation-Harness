@@ -9,6 +9,7 @@ from pydantic import BaseModel, model_validator
 from llm_eval_harness.config.exceptions import (
     LLMClientError,
     ProviderAuthError,
+    ProviderError,
     TransientProviderError,
 )
 from llm_eval_harness.config.logging_config import logger
@@ -166,7 +167,7 @@ class BaseLLMProvider(ABC):
                 )
             except ProviderAuthError:
                 raise
-            except (TransientProviderError, asyncio.TimeoutError) as exc:
+            except (TransientProviderError, TimeoutError) as exc:
                 last_exc = exc
                 if attempt >= self.max_retries:
                     break
@@ -185,7 +186,7 @@ class BaseLLMProvider(ABC):
                     f"[{self.provider_name}:{self.model}] Provider call failed: {exc}"
                 ) from exc
 
-        raise LLMClientError(
+        raise ProviderError(
             f"[{self.provider_name}:{self.model}] Failed after {total_attempts} attempts: {last_exc}"
         ) from last_exc
 

@@ -103,10 +103,10 @@ def _normalize_judge_dict(data: dict[str, Any]) -> dict[str, Any]:
 
 def _parse_legacy_verdict(raw_text: str) -> JudgeVerdict | None:
     lines = raw_text.strip().splitlines()
-    verdict_line = next((l for l in lines if l.upper().startswith("VERDICT:")), "")
+    verdict_line = next((line for line in lines if line.upper().startswith("VERDICT:")), "")
     if not verdict_line:
         return None
-    reason_line = next((l for l in lines if l.upper().startswith("REASON:")), "")
+    reason_line = next((line for line in lines if line.upper().startswith("REASON:")), "")
     is_correct = "CORRECT" in verdict_line.upper() and "INCORRECT" not in verdict_line.upper()
     reasoning = reason_line.split(":", 1)[1].strip() if ":" in reason_line else raw_text.strip()
     return JudgeVerdict(

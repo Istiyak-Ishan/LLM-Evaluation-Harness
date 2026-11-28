@@ -1,4 +1,4 @@
-from enum import Enum
+from enum import StrEnum
 
 REFUSAL_PHRASES = [
     "not stated in the context",
@@ -23,7 +23,7 @@ REFUSAL_PHRASES = [
 ]
 
 
-class AbstentionOutcome(str, Enum):
+class AbstentionOutcome(StrEnum):
     ANSWERED = "answered"
     CORRECT_REFUSAL = "correct_refusal"
     FALSE_REFUSAL = "false_refusal"

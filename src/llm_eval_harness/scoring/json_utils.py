@@ -1,7 +1,8 @@
 import asyncio
 import json
 import re
-from typing import Any, Callable, TypeVar
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
@@ -82,14 +83,14 @@ async def generate_structured_output(
         try:
             parsed, method = parse_pydantic_json(raw_text, model_cls, normalizer=normalizer)
             return parsed, llm_resp, method
-        except ValueError:
+        except ValueError as exc:
             if legacy_fallback is not None:
                 fallback = legacy_fallback(raw_text)
                 if fallback is not None:
                     return fallback, llm_resp, "legacy_text"
             raise ScoringError(
                 f"Malformed structured output from legacy client for {model_cls.__name__}: {raw_text[:200]}"
-            )
+            ) from exc
 
     current_prompt = prompt
     last_raw = ""

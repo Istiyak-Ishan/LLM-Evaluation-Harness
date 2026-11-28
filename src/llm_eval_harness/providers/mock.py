@@ -9,23 +9,119 @@ from llm_eval_harness.providers.base import BaseLLMProvider, LLMResponse
 from llm_eval_harness.scoring.abstention import is_refusal_text
 
 _STOPWORDS = {
-    "a", "an", "and", "are", "as", "at", "be", "best", "by", "can", "did",
-    "do", "does", "for", "from", "had", "has", "have", "how", "if", "in",
-    "into", "is", "it", "its", "many", "most", "much", "now", "of", "on",
-    "or", "over", "per", "should", "some", "than", "that", "the", "their",
-    "them", "this", "to", "was", "were", "what", "when", "where", "which",
-    "who", "why", "will", "with",
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "best",
+    "by",
+    "can",
+    "did",
+    "do",
+    "does",
+    "for",
+    "from",
+    "had",
+    "has",
+    "have",
+    "how",
+    "if",
+    "in",
+    "into",
+    "is",
+    "it",
+    "its",
+    "many",
+    "most",
+    "much",
+    "now",
+    "of",
+    "on",
+    "or",
+    "over",
+    "per",
+    "should",
+    "some",
+    "than",
+    "that",
+    "the",
+    "their",
+    "them",
+    "this",
+    "to",
+    "was",
+    "were",
+    "what",
+    "when",
+    "where",
+    "which",
+    "who",
+    "why",
+    "will",
+    "with",
     # Common Bangla stopwords
-    "এবং", "ও", "বা", "কী", "কি", "কত", "কোন", "কবে", "কোথায়", "কেন",
-    "কে", "কার", "হয়", "হয়েছে", "ছিল", "আছে", "নেই", "থেকে", "জন্য", "এর",
-    "এই", "সেই", "করা", "করে", "হলে", "মধ্যে", "উপর", "একটি", "প্রতি",
+    "এবং",
+    "ও",
+    "বা",
+    "কী",
+    "কি",
+    "কত",
+    "কোন",
+    "কবে",
+    "কোথায়",
+    "কেন",
+    "কে",
+    "কার",
+    "হয়",
+    "হয়েছে",
+    "ছিল",
+    "আছে",
+    "নেই",
+    "থেকে",
+    "জন্য",
+    "এর",
+    "এই",
+    "সেই",
+    "করা",
+    "করে",
+    "হলে",
+    "মধ্যে",
+    "উপর",
+    "একটি",
+    "প্রতি",
 }
 
 _QA_FRAMING_WORDS = {
-    "advantage", "after", "among", "average", "before", "benefit", "benefits",
-    "choose", "combined", "country", "downside", "important", "last",
-    "mentioned", "might", "needed", "needs", "offer", "one", "original",
-    "right", "service", "services", "total", "typically", "worth", "year",
+    "advantage",
+    "after",
+    "among",
+    "average",
+    "before",
+    "benefit",
+    "benefits",
+    "choose",
+    "combined",
+    "country",
+    "downside",
+    "important",
+    "last",
+    "mentioned",
+    "might",
+    "needed",
+    "needs",
+    "offer",
+    "one",
+    "original",
+    "right",
+    "service",
+    "services",
+    "total",
+    "typically",
+    "worth",
+    "year",
 }
 
 _CONCEPT_EQUIVALENTS: dict[str, set[str]] = {
@@ -72,8 +168,20 @@ _REFUTATION_CUES = (
 )
 
 _HIGH_SIGNAL_MISSING_NOUNS = {
-    "salary", "profit", "pediatric", "replaced", "medal", "warranty",
-    "dividend", "fine", "download", "language", "বাঘশাবক", "জার্নালে", "ধারণক্ষমতা", "gpu",
+    "salary",
+    "profit",
+    "pediatric",
+    "replaced",
+    "medal",
+    "warranty",
+    "dividend",
+    "fine",
+    "download",
+    "language",
+    "বাঘশাবক",
+    "জার্নালে",
+    "ধারণক্ষমতা",
+    "gpu",
 }
 
 
@@ -138,7 +246,7 @@ def _extract_section(prompt: str, start_label: str, end_labels: tuple[str, ...])
     idx = prompt.find(start_label)
     if idx == -1:
         return ""
-    rest = prompt[idx + len(start_label):]
+    rest = prompt[idx + len(start_label) :]
     end_positions = [rest.find(lbl) for lbl in end_labels if rest.find(lbl) != -1]
     end = min(end_positions) if end_positions else len(rest)
     return rest[:end].strip()
@@ -171,9 +279,7 @@ def _mock_structured_judge_json(prompt: str) -> str:
     answerable_raw = _extract_section(
         prompt, "Answerable from context:", ("\nModel's actual answer:",)
     ).lower()
-    model_answer = _extract_section(
-        prompt, "Model's actual answer:", ("\n\nInstructions:",)
-    )
+    model_answer = _extract_section(prompt, "Model's actual answer:", ("\n\nInstructions:",))
     answerable = answerable_raw.startswith("true")
     refused = is_refusal_text(model_answer)
 
@@ -245,9 +351,7 @@ def _mock_hallucination_audit_json(prompt: str) -> str:
     answerable_raw = _extract_section(
         prompt, "Answerable from context:", ("\nModel's actual answer:",)
     ).lower()
-    model_answer = _extract_section(
-        prompt, "Model's actual answer:", ("\n\nDetermine:",)
-    )
+    model_answer = _extract_section(prompt, "Model's actual answer:", ("\n\nDetermine:",))
     answerable = answerable_raw.startswith("true")
     abstained = is_refusal_text(model_answer)
 
@@ -273,7 +377,9 @@ def _mock_hallucination_audit_json(prompt: str) -> str:
                 "faithfulness": faith,
                 "unsupported_claim_risk": round(1.0 - faith, 2),
             },
-            "cited_evidence": _pick_evidence_quote(context, model_answer)[:1] if not hallucinated else [],
+            "cited_evidence": _pick_evidence_quote(context, model_answer)[:1]
+            if not hallucinated
+            else [],
             "reasoning": reason,
         }
     )
@@ -337,7 +443,7 @@ class MockProvider(BaseLLMProvider):
             return True
         if self.hallucination_mode == "probabilistic" or self.hallucination_rate > 0:
             rate = self.hallucination_rate if self.hallucination_rate > 0 else 0.5
-            digest = hashlib.sha256(f"{self.model}:{prompt}".encode("utf-8")).digest()
+            digest = hashlib.sha256(f"{self.model}:{prompt}".encode()).digest()
             return (digest[0] / 255.0) < rate
         return False
 

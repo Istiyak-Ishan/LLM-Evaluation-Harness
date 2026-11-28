@@ -26,14 +26,10 @@ class DatasetValidationReport(BaseModel):
 def _check_v2_fields(raw_item: dict, line_info: str) -> None:
     missing = [field for field in V2_REQUIRED_FIELDS if field not in raw_item]
     if missing:
-        raise DatasetError(
-            f"Missing required v2 field(s) {missing} at {line_info}"
-        )
+        raise DatasetError(f"Missing required v2 field(s) {missing} at {line_info}")
 
 
-def _read_raw_records(
-    dataset_path: Path, *, strict_v2: bool
-) -> tuple[list[QAPair], str]:
+def _read_raw_records(dataset_path: Path, *, strict_v2: bool) -> tuple[list[QAPair], str]:
     raw_text = dataset_path.read_text(encoding="utf-8")
 
     if dataset_path.suffix.lower() == ".jsonl":
@@ -45,13 +41,9 @@ def _read_raw_records(
             try:
                 obj = json.loads(stripped)
             except json.JSONDecodeError as exc:
-                raise DatasetError(
-                    f"Invalid JSONL at {dataset_path}:{line_no}: {exc}"
-                ) from exc
+                raise DatasetError(f"Invalid JSONL at {dataset_path}:{line_no}: {exc}") from exc
             if not isinstance(obj, dict):
-                raise DatasetError(
-                    f"Expected JSON object at {dataset_path}:{line_no}"
-                )
+                raise DatasetError(f"Expected JSON object at {dataset_path}:{line_no}")
             if strict_v2:
                 _check_v2_fields(obj, f"{dataset_path}:{line_no}")
             try:

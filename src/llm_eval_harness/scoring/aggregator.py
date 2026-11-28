@@ -132,7 +132,9 @@ async def score_qa_result(
         abstention_outcome=outcome,
         provider=str(with_meta.get("provider", "") or ""),
         model=str(with_meta.get("model", "") or ""),
-        judge_provider=judge_response.provider if judge_response else getattr(client, "provider_name", ""),
+        judge_provider=judge_response.provider
+        if judge_response
+        else getattr(client, "provider_name", ""),
         judge_model=judge_response.model if judge_response else getattr(client, "model", ""),
         latency_ms=with_ctx_lat,
         no_context_latency_ms=no_ctx_lat,

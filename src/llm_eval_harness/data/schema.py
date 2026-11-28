@@ -1,10 +1,10 @@
-from enum import Enum
+from enum import StrEnum
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
 
-class Category(str, Enum):
+class Category(StrEnum):
     FACTUAL = "factual"
     REASONING = "reasoning"
     NUMERICAL = "numerical"
@@ -39,7 +39,9 @@ class QAPair(BaseModel):
     question: str = Field(..., min_length=1)
     context: str = Field(..., min_length=1)
     reference_answer: str = Field(..., min_length=1)
-    ground_truth: str = Field(default="", description="Backward-compatible alias for reference_answer")
+    ground_truth: str = Field(
+        default="", description="Backward-compatible alias for reference_answer"
+    )
     answerable: bool = True
     language: LanguageCode = "en"
     category: str = Field(..., min_length=1)

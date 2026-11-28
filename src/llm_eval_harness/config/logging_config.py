@@ -1,4 +1,5 @@
 import logging
+
 from rich.logging import RichHandler
 
 from llm_eval_harness.config.settings import settings

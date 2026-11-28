@@ -1,5 +1,6 @@
 import asyncio
 from pathlib import Path
+from typing import Annotated
 
 import typer
 from rich.console import Console
@@ -25,6 +26,55 @@ app = typer.Typer(
     help="LLM Evaluation Harness — multi-provider async evaluation, scoring, and reporting."
 )
 console = Console()
+
+TestOpt = Annotated[
+    bool,
+    typer.Option("--test", help="Run on only 5 QA pairs instead of full dataset."),
+]
+DatasetOpt = Annotated[
+    Path | None,
+    typer.Option("--dataset", "-d", help="Path to QA dataset (.json or .jsonl)."),
+]
+ConfigOpt = Annotated[
+    Path | None,
+    typer.Option("--config", "-c", help="Path to YAML config file."),
+]
+ProviderOpt = Annotated[
+    str | None,
+    typer.Option("--provider", "-p", help="Override candidate provider."),
+]
+ModelOpt = Annotated[
+    str | None,
+    typer.Option("--model", "-m", help="Override candidate model."),
+]
+JudgeProviderOpt = Annotated[
+    str | None,
+    typer.Option("--judge-provider", help="Override judge provider."),
+]
+JudgeModelOpt = Annotated[
+    str | None,
+    typer.Option("--judge-model", help="Override judge model."),
+]
+CacheOpt = Annotated[
+    bool | None,
+    typer.Option("--use-cache/--no-cache", help="Enable or disable disk-backed response cache."),
+]
+ConcurrencyOpt = Annotated[
+    int | None,
+    typer.Option("--max-concurrency", min=1, help="Max concurrent async LLM requests."),
+]
+BootstrapResamplesOpt = Annotated[
+    int | None,
+    typer.Option(
+        "--bootstrap-resamples",
+        min=10,
+        help="Number of bootstrap resamples for 95% CIs.",
+    ),
+]
+BootstrapSeedOpt = Annotated[
+    int | None,
+    typer.Option("--bootstrap-seed", help="Random seed for bootstrap resampling."),
+]
 
 
 def _resolve_config(
@@ -74,15 +124,19 @@ def providers() -> None:
 
 @app.command("validate-data")
 def validate_data(
-    path: Path | None = typer.Argument(
-        None,
-        help="Path to dataset (.json or .jsonl). Defaults to configured QA dataset.",
-    ),
-    strict_v2: bool | None = typer.Option(
-        None,
-        "--v2/--v1",
-        help="Force strict v2 required-fields validation or legacy v1 validation.",
-    ),
+    path: Annotated[
+        Path | None,
+        typer.Argument(
+            help="Path to dataset (.json or .jsonl). Defaults to configured QA dataset."
+        ),
+    ] = None,
+    strict_v2: Annotated[
+        bool | None,
+        typer.Option(
+            "--v2/--v1",
+            help="Force strict v2 required-fields validation or legacy v1 validation.",
+        ),
+    ] = None,
 ) -> None:
     """Validate dataset schema, check for duplicate IDs, and print slice counts."""
     target = path or Path(settings.qa_dataset_path)
@@ -113,19 +167,13 @@ def validate_data(
 
 @app.command()
 def query(
-    test: bool = typer.Option(False, "--test", help="Run on only 5 QA pairs instead of full dataset."),
-    dataset: Path | None = typer.Option(None, "--dataset", "-d", help="Path to QA dataset (.json or .jsonl)."),
-    config: Path | None = typer.Option(None, "--config", "-c", help="Path to YAML config file."),
-    provider: str | None = typer.Option(None, "--provider", "-p", help="Override candidate provider."),
-    model: str | None = typer.Option(None, "--model", "-m", help="Override candidate model."),
-    use_cache: bool | None = typer.Option(
-        None,
-        "--use-cache/--no-cache",
-        help="Enable or disable disk-backed response cache.",
-    ),
-    max_concurrency: int | None = typer.Option(
-        None, "--max-concurrency", min=1, help="Max concurrent async LLM requests."
-    ),
+    test: TestOpt = False,
+    dataset: DatasetOpt = None,
+    config: ConfigOpt = None,
+    provider: ProviderOpt = None,
+    model: ModelOpt = None,
+    use_cache: CacheOpt = None,
+    max_concurrency: ConcurrencyOpt = None,
 ) -> None:
     """Step 1: Query configured candidate model(s) (with and without context) for all QA pairs."""
     cfg = _resolve_config(
@@ -143,21 +191,15 @@ def query(
 
 @app.command()
 def score(
-    test: bool = typer.Option(False, "--test", help="Score only the test batch (5 pairs) instead of full dataset."),
-    dataset: Path | None = typer.Option(None, "--dataset", "-d", help="Path to QA dataset (.json or .jsonl)."),
-    config: Path | None = typer.Option(None, "--config", "-c", help="Path to YAML config file."),
-    provider: str | None = typer.Option(None, "--provider", "-p", help="Override candidate provider."),
-    model: str | None = typer.Option(None, "--model", "-m", help="Override candidate model."),
-    judge_provider: str | None = typer.Option(None, "--judge-provider", help="Override judge provider."),
-    judge_model: str | None = typer.Option(None, "--judge-model", help="Override judge model."),
-    use_cache: bool | None = typer.Option(
-        None,
-        "--use-cache/--no-cache",
-        help="Enable or disable disk-backed response cache.",
-    ),
-    max_concurrency: int | None = typer.Option(
-        None, "--max-concurrency", min=1, help="Max concurrent async judge requests."
-    ),
+    test: TestOpt = False,
+    dataset: DatasetOpt = None,
+    config: ConfigOpt = None,
+    provider: ProviderOpt = None,
+    model: ModelOpt = None,
+    judge_provider: JudgeProviderOpt = None,
+    judge_model: JudgeModelOpt = None,
+    use_cache: CacheOpt = None,
+    max_concurrency: ConcurrencyOpt = None,
 ) -> None:
     """Step 2: Score saved query results (similarity, structured judge, hallucination & abstention)."""
     cfg = _resolve_config(
@@ -174,14 +216,10 @@ def score(
 
 @app.command()
 def metrics(
-    test: bool = typer.Option(False, "--test", help="Compute metrics from the test scores instead of full dataset."),
-    config: Path | None = typer.Option(None, "--config", "-c", help="Path to YAML config file."),
-    bootstrap_resamples: int | None = typer.Option(
-        None, "--bootstrap-resamples", min=10, help="Number of bootstrap resamples for 95% CIs."
-    ),
-    bootstrap_seed: int | None = typer.Option(
-        None, "--bootstrap-seed", help="Random seed for bootstrap resampling."
-    ),
+    test: TestOpt = False,
+    config: ConfigOpt = None,
+    bootstrap_resamples: BootstrapResamplesOpt = None,
+    bootstrap_seed: BootstrapSeedOpt = None,
 ) -> None:
     """Step 3: Compute overall & per-slice metrics, 95% bootstrap CIs, latency percentiles, and cost."""
     cfg = load_harness_config(config)
@@ -197,7 +235,7 @@ def metrics(
 
 @app.command()
 def report(
-    test: bool = typer.Option(False, "--test", help="Generate report from test metrics instead of full dataset."),
+    test: TestOpt = False,
 ) -> None:
     """Step 4: Generate Markdown and JSON evaluation reports."""
     output = generate_report(test=test)
@@ -206,27 +244,17 @@ def report(
 
 @app.command()
 def run_all(
-    test: bool = typer.Option(False, "--test", help="Run on only 5 QA pairs instead of full dataset."),
-    dataset: Path | None = typer.Option(None, "--dataset", "-d", help="Path to QA dataset (.json or .jsonl)."),
-    config: Path | None = typer.Option(None, "--config", "-c", help="Path to YAML config file."),
-    provider: str | None = typer.Option(None, "--provider", "-p", help="Override candidate provider."),
-    model: str | None = typer.Option(None, "--model", "-m", help="Override candidate model."),
-    judge_provider: str | None = typer.Option(None, "--judge-provider", help="Override judge provider."),
-    judge_model: str | None = typer.Option(None, "--judge-model", help="Override judge model."),
-    use_cache: bool | None = typer.Option(
-        None,
-        "--use-cache/--no-cache",
-        help="Enable or disable disk-backed response cache.",
-    ),
-    max_concurrency: int | None = typer.Option(
-        None, "--max-concurrency", min=1, help="Max concurrent async LLM requests."
-    ),
-    bootstrap_resamples: int | None = typer.Option(
-        None, "--bootstrap-resamples", min=10, help="Number of bootstrap resamples for 95% CIs."
-    ),
-    bootstrap_seed: int | None = typer.Option(
-        None, "--bootstrap-seed", help="Random seed for bootstrap resampling."
-    ),
+    test: TestOpt = False,
+    dataset: DatasetOpt = None,
+    config: ConfigOpt = None,
+    provider: ProviderOpt = None,
+    model: ModelOpt = None,
+    judge_provider: JudgeProviderOpt = None,
+    judge_model: JudgeModelOpt = None,
+    use_cache: CacheOpt = None,
+    max_concurrency: ConcurrencyOpt = None,
+    bootstrap_resamples: BootstrapResamplesOpt = None,
+    bootstrap_seed: BootstrapSeedOpt = None,
 ) -> None:
     """Run the full pipeline end-to-end: query -> score -> metrics -> report."""
     cfg = _resolve_config(
@@ -250,7 +278,9 @@ def run_all(
     run_metrics(
         test=test,
         bootstrap_resamples=bootstrap_resamples or cfg.execution.bootstrap_resamples,
-        bootstrap_seed=bootstrap_seed if bootstrap_seed is not None else cfg.execution.bootstrap_seed,
+        bootstrap_seed=bootstrap_seed
+        if bootstrap_seed is not None
+        else cfg.execution.bootstrap_seed,
     )
 
     logger.info("=== STEP 4/4: Generating report ===")

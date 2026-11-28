@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from llm_eval_harness.config.logging_config import logger
@@ -18,7 +18,7 @@ def _fmt_ci(ci: dict | None, *, as_pct: bool = True) -> str:
 
 
 def _render_slice_table(models: list[dict], slice_field: str, title: str) -> str:
-    keys = sorted({k for m in models for k in (m.get(slice_field) or {}).keys()})
+    keys = sorted({k for m in models for k in (m.get(slice_field) or {})})
     if not keys:
         return ""
     header_models = " | ".join(m.get("run_id") or m.get("model") or "model" for m in models)
@@ -112,10 +112,10 @@ def _render_multi_model_report(comparison: dict) -> str:
 
     return f"""# LLM Evaluation Report
 
-**Generated:** {datetime.now().strftime('%Y-%m-%d %H:%M')}
+**Generated:** {datetime.now().strftime("%Y-%m-%d %H:%M")}
 **Dataset:** `{dataset_label}` ({total_questions} questions per model)
 **Judge Model:** `{judge_provider}/{judge_model}` (tokens: {judge_tokens:,}, est. cost: ${judge_cost:.6f})
-**Bootstrap CIs:** 95% CI ({n_boot} resamples, seed={comparison.get('bootstrap_seed', 42)})
+**Bootstrap CIs:** 95% CI ({n_boot} resamples, seed={comparison.get("bootstrap_seed", 42)})
 
 ## Model Comparison Summary
 
@@ -145,7 +145,9 @@ def _render_single_legacy_report(metrics: dict) -> str:
         "bootstrap_resamples": 1000,
         "bootstrap_seed": 42,
         "judge_provider": metrics.get("judge_provider") or metrics.get("provider") or "gemini",
-        "judge_model": metrics.get("judge_model") or metrics.get("model") or "gemini-flash-lite-latest",
+        "judge_model": metrics.get("judge_model")
+        or metrics.get("model")
+        or "gemini-flash-lite-latest",
         "judge_total_tokens": 0,
         "judge_cost_usd": 0.0,
         "models": [metrics],
@@ -164,12 +166,8 @@ def generate_report(
     comparison_path = reports_path / (
         "comparison_metrics_test.json" if test else "comparison_metrics.json"
     )
-    metrics_path = reports_path / (
-        "metrics_summary_test.json" if test else "metrics_summary.json"
-    )
-    multi_scores_path = processed_path / (
-        "multi_scores_test.json" if test else "multi_scores.json"
-    )
+    metrics_path = reports_path / ("metrics_summary_test.json" if test else "metrics_summary.json")
+    multi_scores_path = processed_path / ("multi_scores_test.json" if test else "multi_scores.json")
 
     md_output_path = reports_path / (
         "evaluation_report_test.md" if test else "evaluation_report.md"
@@ -199,7 +197,7 @@ def generate_report(
             item_evaluations[key] = cand.get("scores", [])
 
     full_json_report = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         **comparison,
         "item_evaluations": item_evaluations,
     }

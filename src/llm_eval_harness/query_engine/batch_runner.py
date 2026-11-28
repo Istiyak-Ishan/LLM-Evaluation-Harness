@@ -257,7 +257,9 @@ async def run_multi_batch(
     processed_dir = Path(data_dir) / "processed"
     processed_dir.mkdir(parents=True, exist_ok=True)
 
-    multi_path = processed_dir / ("multi_batch_results_test.json" if test else "multi_batch_results.json")
+    multi_path = processed_dir / (
+        "multi_batch_results_test.json" if test else "multi_batch_results.json"
+    )
     payload = {
         "test": test,
         "dataset_path": str(dataset_path) if dataset_path else "",

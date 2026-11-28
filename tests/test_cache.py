@@ -58,10 +58,34 @@ def test_disk_cache_key_isolation(tmp_path):
         assert hit.estimated_cost_usd == 0.002
 
         # Different provider, model, system_prompt, or temperature must miss
-        assert cache.get(provider="openai", model="m1", prompt="hello", system_prompt="sys-a", temperature=0.0) is None
-        assert cache.get(provider="mock", model="m2", prompt="hello", system_prompt="sys-a", temperature=0.0) is None
-        assert cache.get(provider="mock", model="m1", prompt="hello", system_prompt="sys-b", temperature=0.0) is None
-        assert cache.get(provider="mock", model="m1", prompt="hello", system_prompt="sys-a", temperature=0.7) is None
+        assert (
+            cache.get(
+                provider="openai",
+                model="m1",
+                prompt="hello",
+                system_prompt="sys-a",
+                temperature=0.0,
+            )
+            is None
+        )
+        assert (
+            cache.get(
+                provider="mock", model="m2", prompt="hello", system_prompt="sys-a", temperature=0.0
+            )
+            is None
+        )
+        assert (
+            cache.get(
+                provider="mock", model="m1", prompt="hello", system_prompt="sys-b", temperature=0.0
+            )
+            is None
+        )
+        assert (
+            cache.get(
+                provider="mock", model="m1", prompt="hello", system_prompt="sys-a", temperature=0.7
+            )
+            is None
+        )
         assert cache.count() == 1
 
         cache.clear()

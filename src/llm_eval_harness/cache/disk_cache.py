@@ -2,7 +2,7 @@ import hashlib
 import json
 import sqlite3
 import threading
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from llm_eval_harness.providers.base import LLMResponse
@@ -103,7 +103,7 @@ class DiskResponseCache:
         prompt_hash = compute_prompt_hash(prompt, system_prompt, max_tokens)
         temp_key = self._normalize_temp(temperature)
         stored = response.model_copy(update={"cached": False})
-        created_at = datetime.now(timezone.utc).isoformat()
+        created_at = datetime.now(UTC).isoformat()
         with self._lock:
             self._conn.execute(
                 """

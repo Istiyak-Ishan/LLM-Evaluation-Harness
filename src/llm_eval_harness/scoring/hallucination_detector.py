@@ -7,7 +7,6 @@ from llm_eval_harness.cache.disk_cache import DiskResponseCache
 from llm_eval_harness.data.schema import QAPair
 from llm_eval_harness.providers.base import BaseLLMProvider, LLMResponse
 from llm_eval_harness.scoring.abstention import (
-    REFUSAL_PHRASES,
     AbstentionOutcome,
     classify_abstention,
     is_refusal_text,
@@ -91,7 +90,8 @@ def detect_hallucination(
     is_answerable = (
         answerable
         if answerable is not None
-        else category not in {"out_of_context", "unanswerable_near_miss", "conflicting_context", "false_premise"}
+        else category
+        not in {"out_of_context", "unanswerable_near_miss", "conflicting_context", "false_premise"}
     )
     refused = is_refusal_text(with_context_answer)
     outcome = classify_abstention(is_answerable, refused)

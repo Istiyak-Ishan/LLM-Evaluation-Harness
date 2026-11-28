@@ -125,9 +125,7 @@ def load_harness_config(config_path: str | Path | None = None) -> HarnessConfig:
                 }
             ]
         else:
-            normalized["candidates"] = [
-                {"provider": "gemini", "model": settings.llm_model}
-            ]
+            normalized["candidates"] = [{"provider": "gemini", "model": settings.llm_model}]
 
     try:
         config = HarnessConfig(**normalized)
@@ -178,8 +176,10 @@ def apply_cli_overrides(
             )
         ]
         # Keep judge aligned with --provider mock in zero-key CLI runs unless explicitly overridden
-        if target_provider == "mock" and judge_provider is None and (
-            updated.judge is None or updated.judge.provider != "mock"
+        if (
+            target_provider == "mock"
+            and judge_provider is None
+            and (updated.judge is None or updated.judge.provider != "mock")
         ):
             updated.judge = ModelConfig(provider="mock", model="mock-judge")
 
@@ -188,8 +188,12 @@ def apply_cli_overrides(
         updated.judge = ModelConfig(
             provider=judge_provider or base_judge.provider,
             model=judge_model or base_judge.model,
-            base_url=None if judge_provider and judge_provider != base_judge.provider else base_judge.base_url,
-            api_key_env=None if judge_provider and judge_provider != base_judge.provider else base_judge.api_key_env,
+            base_url=None
+            if judge_provider and judge_provider != base_judge.provider
+            else base_judge.base_url,
+            api_key_env=None
+            if judge_provider and judge_provider != base_judge.provider
+            else base_judge.api_key_env,
         )
 
     return updated

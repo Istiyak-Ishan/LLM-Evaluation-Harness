@@ -126,7 +126,9 @@ def _extract_abstained(score: dict) -> bool:
 
 
 def _extract_outcome(score: dict) -> AbstentionOutcome:
-    raw = score.get("abstention_outcome") or (score.get("hallucination") or {}).get("abstention_outcome")
+    raw = score.get("abstention_outcome") or (score.get("hallucination") or {}).get(
+        "abstention_outcome"
+    )
     if raw:
         try:
             return AbstentionOutcome(raw)
@@ -222,17 +224,14 @@ def compute_metrics(
     accuracy_flags = [1.0 if s["judge_verdict"]["is_correct"] else 0.0 for s in scores]
     grounding_vals = [_extract_grounding(s) for s in scores]
     abstention_flags = [
-        1.0 if _extract_abstained(s) == (not _extract_answerable(s)) else 0.0
-        for s in scores
+        1.0 if _extract_abstained(s) == (not _extract_answerable(s)) else 0.0 for s in scores
     ]
 
     accuracy = round(sum(accuracy_flags) / total, 4) if total else 0.0
     avg_grounding = round(sum(grounding_vals) / total, 4) if total else 0.0
 
     avg_sim_no_ctx = (
-        round(sum(s["semantic_similarity_no_context"] for s in scores) / total, 4)
-        if total
-        else 0.0
+        round(sum(s["semantic_similarity_no_context"] for s in scores) / total, 4) if total else 0.0
     )
     avg_sim_with_ctx = (
         round(sum(s["semantic_similarity_with_context"] for s in scores) / total, 4)
@@ -244,14 +243,11 @@ def compute_metrics(
     unanswerable_scores = [s for s in scores if not _extract_answerable(s)]
 
     halluc_unans_flags = [
-        1.0 if s["hallucination"]["hallucinated"] else 0.0
-        for s in unanswerable_scores
+        1.0 if s["hallucination"]["hallucinated"] else 0.0 for s in unanswerable_scores
     ]
     halluc_unans_count = int(sum(halluc_unans_flags))
     hallucination_rate = (
-        round(halluc_unans_count / len(unanswerable_scores), 4)
-        if unanswerable_scores
-        else 0.0
+        round(halluc_unans_count / len(unanswerable_scores), 4) if unanswerable_scores else 0.0
     )
     overall_halluc_count = sum(1 for s in scores if s["hallucination"]["hallucinated"])
     overall_hallucination_rate = round(overall_halluc_count / total, 4) if total else 0.0
@@ -261,20 +257,14 @@ def compute_metrics(
     false_refusal_count = sum(1 for o in outcomes if o == AbstentionOutcome.FALSE_REFUSAL)
 
     correct_refusal_rate = (
-        round(correct_refusal_count / len(unanswerable_scores), 4)
-        if unanswerable_scores
-        else 0.0
+        round(correct_refusal_count / len(unanswerable_scores), 4) if unanswerable_scores else 0.0
     )
     false_refusal_rate = (
-        round(false_refusal_count / len(answerable_scores), 4)
-        if answerable_scores
-        else 0.0
+        round(false_refusal_count / len(answerable_scores), 4) if answerable_scores else 0.0
     )
     abstention_accuracy = round(sum(abstention_flags) / total, 4) if total else 0.0
     if answerable_scores and unanswerable_scores:
-        balanced_abstention = round(
-            0.5 * (correct_refusal_rate + (1.0 - false_refusal_rate)), 4
-        )
+        balanced_abstention = round(0.5 * (correct_refusal_rate + (1.0 - false_refusal_rate)), 4)
     else:
         balanced_abstention = abstention_accuracy
 
@@ -309,7 +299,9 @@ def compute_metrics(
     p95_latency = _percentile(latencies, 95.0)
 
     total_prompt = int(
-        usage_dict.get("total_prompt_tokens", sum(int(s.get("prompt_tokens", 0) or 0) for s in scores))
+        usage_dict.get(
+            "total_prompt_tokens", sum(int(s.get("prompt_tokens", 0) or 0) for s in scores)
+        )
     )
     total_completion = int(
         usage_dict.get(
@@ -332,7 +324,9 @@ def compute_metrics(
 
     inferred_provider = provider or (scores[0].get("provider", "") if scores else "")
     inferred_model = model or (scores[0].get("model", "") if scores else "")
-    inferred_judge_provider = judge_provider or (scores[0].get("judge_provider", "") if scores else "")
+    inferred_judge_provider = judge_provider or (
+        scores[0].get("judge_provider", "") if scores else ""
+    )
     inferred_judge_model = judge_model or (scores[0].get("judge_model", "") if scores else "")
 
     return MetricsSummary(
@@ -428,9 +422,7 @@ def run_metrics(
     reports_path = Path(reports_dir)
     reports_path.mkdir(parents=True, exist_ok=True)
 
-    multi_scores_path = processed_dir / (
-        "multi_scores_test.json" if test else "multi_scores.json"
-    )
+    multi_scores_path = processed_dir / ("multi_scores_test.json" if test else "multi_scores.json")
     if multi_scores_path.exists():
         multi_payload = json.loads(multi_scores_path.read_text(encoding="utf-8"))
         comparison = compute_comparison_metrics(
@@ -460,9 +452,7 @@ def run_metrics(
     comparison_path.write_text(comparison.model_dump_json(indent=2), encoding="utf-8")
 
     # Preserve backward-compatible single-model metrics output
-    summary_path = reports_path / (
-        "metrics_summary_test.json" if test else "metrics_summary.json"
-    )
+    summary_path = reports_path / ("metrics_summary_test.json" if test else "metrics_summary.json")
     if comparison.models:
         summary_path.write_text(
             comparison.models[0].model_dump_json(indent=2),

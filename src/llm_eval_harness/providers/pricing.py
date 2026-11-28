@@ -44,7 +44,11 @@ def _lookup_rates(provider: str, model: str) -> tuple[float, float]:
         if suffix in MODEL_PRICING_PER_1M:
             return MODEL_PRICING_PER_1M[suffix]
 
-    for known_model, rates in MODEL_PRICING_PER_1M.items():
+    for known_model, rates in sorted(
+        MODEL_PRICING_PER_1M.items(),
+        key=lambda item: len(item[0]),
+        reverse=True,
+    ):
         if normalized.startswith(known_model):
             return rates
 
@@ -65,8 +69,7 @@ def estimate_cost_usd(
     in_rate = input_rate_per_1m if input_rate_per_1m is not None else default_in
     out_rate = output_rate_per_1m if output_rate_per_1m is not None else default_out
 
-    cost = (
-        (max(0, prompt_tokens) / 1_000_000.0) * in_rate
-        + (max(0, completion_tokens) / 1_000_000.0) * out_rate
-    )
+    cost = (max(0, prompt_tokens) / 1_000_000.0) * in_rate + (
+        max(0, completion_tokens) / 1_000_000.0
+    ) * out_rate
     return round(cost, 8)

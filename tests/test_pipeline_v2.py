@@ -1,5 +1,4 @@
 import asyncio
-import json
 from pathlib import Path
 
 import pytest
@@ -101,7 +100,13 @@ def test_cli_providers_and_mock_run_all(tmp_path, monkeypatch):
 
     # Run CLI run-all in an isolated working directory with zero API keys
     monkeypatch.chdir(tmp_path)
-    for key in ("GEMINI_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY"):
+    for key in (
+        "GEMINI_API_KEY",
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "GROQ_API_KEY",
+        "OPENROUTER_API_KEY",
+    ):
         monkeypatch.delenv(key, raising=False)
 
     mock_yaml = Path(__file__).resolve().parents[1] / "configs" / "mock.yaml"

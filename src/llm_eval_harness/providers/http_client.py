@@ -51,13 +51,9 @@ async def post_json(
         async with httpx.AsyncClient(**client_kwargs) as client:
             response = await client.post(url, headers=headers, json=payload)
     except httpx.TimeoutException as exc:
-        raise TransientProviderError(
-            f"{provider_label} request timed out: {exc}"
-        ) from exc
+        raise TransientProviderError(f"{provider_label} request timed out: {exc}") from exc
     except (httpx.ConnectError, httpx.RemoteProtocolError, httpx.ReadError) as exc:
-        raise TransientProviderError(
-            f"{provider_label} network error: {exc}"
-        ) from exc
+        raise TransientProviderError(f"{provider_label} network error: {exc}") from exc
     except httpx.HTTPError as exc:
         raise ProviderError(f"{provider_label} HTTP client error: {exc}") from exc
 
@@ -74,9 +70,7 @@ async def post_json(
         )
 
     if response.status_code >= 400:
-        raise ProviderError(
-            f"{provider_label} HTTP {response.status_code}: {response.text}"
-        )
+        raise ProviderError(f"{provider_label} HTTP {response.status_code}: {response.text}")
 
     try:
         return response.json()

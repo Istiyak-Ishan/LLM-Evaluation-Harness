@@ -1,4 +1,3 @@
-import asyncio
 import json
 from types import SimpleNamespace
 
@@ -246,7 +245,9 @@ async def test_gemini_provider_with_mocked_client_and_retries():
 
 @pytest.mark.asyncio
 async def test_mock_provider_modes_retries_and_timeout():
-    faithful = MockProvider(model="mock-faithful", hallucination_mode="none", fail_first_n=1, retry_base_delay=0.01)
+    faithful = MockProvider(
+        model="mock-faithful", hallucination_mode="none", fail_first_n=1, retry_base_delay=0.01
+    )
     refusal = await faithful.aquery(
         "What shoes was the runner wearing?",
         context="A runner completes a 10 km race in 50 minutes.",
@@ -261,7 +262,9 @@ async def test_mock_provider_modes_retries_and_timeout():
     )
     assert "not stated in the context" not in fab.text.lower()
 
-    slow = MockProvider(model="mock-slow", latency_ms=200, timeout=0.03, max_retries=1, retry_base_delay=0.01)
+    slow = MockProvider(
+        model="mock-slow", latency_ms=200, timeout=0.03, max_retries=1, retry_base_delay=0.01
+    )
     with pytest.raises(LLMClientError):
         await slow.generate("hello")
 
