@@ -1,0 +1,32 @@
+services:
+  eval:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["eval"]
+    working_dir: /app
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    volumes:
+      - ./configs:/app/configs
+      - ./data:/app/data
+      - ./reports:/app/reports
+      - ./.cache:/app/.cache
+    command: ["run-all", "--dataset", "data/eval_v2.jsonl", "--config", "configs/mock.yaml", "--html-report"]
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["dashboard"]
+    working_dir: /app
+    entrypoint: ["streamlit", "run", "app/dashboard.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./reports:/app/reports

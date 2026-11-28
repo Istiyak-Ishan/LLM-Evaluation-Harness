@@ -16,6 +16,7 @@ reports/*
 .cache/
 .coverage
 .mypy_cache/
+.ruff_cache/
 *.egg-info/
 build/
 dist/
