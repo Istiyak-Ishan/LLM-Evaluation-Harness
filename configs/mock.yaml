@@ -1,0 +1,34 @@
+# Offline zero-key multi-model comparison configuration for CI and demos.
+
+execution:
+  max_concurrency: 4
+  timeout_seconds: 10.0
+  max_retries: 2
+  retry_base_delay: 0.05
+  retry_max_delay: 0.5
+  temperature: 0.0
+  use_cache: true
+  cache_dir: .cache/eval_cache
+
+candidates:
+  - name: mock-faithful
+    provider: mock
+    model: mock-faithful-v1
+    options:
+      hallucination_mode: none
+      latency_ms: 5
+
+  - name: mock-hallucinator
+    provider: mock
+    model: mock-hallucinator-v1
+    options:
+      hallucination_mode: always
+      latency_ms: 15
+
+judge:
+  name: mock-judge
+  provider: mock
+  model: mock-judge-v1
+  temperature: 0.0
+  options:
+    latency_ms: 2

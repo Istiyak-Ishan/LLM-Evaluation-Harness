@@ -1,0 +1,41 @@
+# Live multi-provider v2.0.0 benchmark configuration
+# Evaluates three candidate models across three providers:
+#   - Google Gemini (`gemini-flash-lite-latest`)
+#   - Groq Cloud (`openai/gpt-oss-20b`)
+#   - Local Ollama GPU (`qwen2.5:3b`)
+# Judged by an independent local 7.6B Qwen2.5 Coder model (`qwen2.5-coder:7b`) via Ollama.
+
+execution:
+  max_concurrency: 2
+  timeout_seconds: 120.0
+  max_retries: 6
+  retry_base_delay: 2.0
+  retry_max_delay: 30.0
+  temperature: 0.0
+  use_cache: true
+  cache_dir: .cache/eval_cache
+  bootstrap_resamples: 1000
+  bootstrap_seed: 42
+
+candidates:
+  - name: gemini-flash-lite
+    provider: gemini
+    model: gemini-flash-lite-latest
+
+  - name: groq-gpt-oss-20b
+    provider: groq
+    model: openai/gpt-oss-20b
+
+  - name: ollama-qwen2.5-3b
+    provider: ollama
+    model: qwen2.5:3b
+    options:
+      keep_alive: "10m"
+
+judge:
+  name: ollama-qwen2.5-coder-7b-judge
+  provider: ollama
+  model: qwen2.5-coder:7b
+  temperature: 0.0
+  options:
+    keep_alive: "10m"

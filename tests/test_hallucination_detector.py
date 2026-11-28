@@ -22,5 +22,7 @@ def test_case_insensitive_refusal_detection():
 
 
 def test_alternate_refusal_phrasing_detected():
-    result = detect_hallucination("out_of_context", "This cannot be determined from the context provided.")
+    result = detect_hallucination(
+        "out_of_context", "This cannot be determined from the context provided."
+    )
     assert result.hallucinated is False

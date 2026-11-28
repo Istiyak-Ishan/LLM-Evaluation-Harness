@@ -1,7 +1,7 @@
 import pytest
 
-from llm_eval_harness.scoring.llm_judge import judge_answer, _parse_judge_response
 from llm_eval_harness.data.schema import QAPair
+from llm_eval_harness.scoring.llm_judge import _parse_judge_response, judge_answer
 
 
 class FakeResponse:
@@ -11,6 +11,7 @@ class FakeResponse:
 
 class FakeGeminiClient:
     """A fake client that returns a pre-set response instead of calling the real API."""
+
     def __init__(self, canned_text: str):
         self.canned_text = canned_text
 

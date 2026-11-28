@@ -1,7 +1,83 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "llm-eval-harness"
-version = "0.1.0"
-requires-python = ">=3.10"
+version = "2.0.0"
+description = "Multi-provider async LLM evaluation harness for grounding, faithfulness, latency, and cost benchmarking."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "google-genai>=2.0.0",
+    "httpx>=0.28.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "python-dotenv>=1.0.0",
+    "PyYAML>=6.0",
+    "rich>=14.0.0",
+    "sentence-transformers>=5.0.0",
+    "tenacity>=9.0.0",
+    "typer>=0.15.0",
+]
+
+[project.optional-dependencies]
+dashboard = [
+    "pandas>=2.0.0",
+    "streamlit>=1.40.0",
+]
+dev = [
+    "mypy>=1.14.0",
+    "pandas>=2.0.0",
+    "pytest>=9.0.0",
+    "pytest-asyncio>=1.0.0",
+    "pytest-cov>=7.0.0",
+    "ruff>=0.9.0",
+    "streamlit>=1.40.0",
+    "types-PyYAML>=6.0.12",
+]
+
+[project.scripts]
+llm-eval = "llm_eval_harness.cli.main:app"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--cov-fail-under=80"
+
+[tool.coverage.run]
+source = ["src/llm_eval_harness"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.11"
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+check_untyped_defs = true
+no_implicit_optional = true
+explicit_package_bases = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["sentence_transformers.*"]
+ignore_missing_imports = true

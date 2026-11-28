@@ -1,0 +1,50 @@
+# LLM Evaluation Harness v2.0 Configuration
+# Backward-compatible default: evaluates Gemini unless overridden via --config or --provider.
+
+execution:
+  max_concurrency: 5
+  timeout_seconds: 60.0
+  max_retries: 5
+  retry_base_delay: 1.0
+  retry_max_delay: 60.0
+  temperature: 0.0
+  use_cache: true
+  cache_dir: .cache/eval_cache
+
+candidates:
+  - name: gemini-flash-lite
+    provider: gemini
+    model: gemini-flash-lite-latest
+
+  # Additional provider examples (uncomment to compare multiple models in one run-all):
+  # - name: openai-4o-mini
+  #   provider: openai
+  #   model: gpt-4o-mini
+  #
+  # - name: groq-llama3-70b
+  #   provider: groq
+  #   model: llama-3.3-70b-versatile
+  #
+  # - name: openrouter-claude
+  #   provider: openrouter
+  #   model: anthropic/claude-3.5-haiku
+  #   extra_headers:
+  #     HTTP-Referer: https://github.com/Istiyak-Ishan/LLM-Evaluation-Harness
+  #     X-Title: LLM Evaluation Harness
+  #
+  # - name: anthropic-haiku
+  #   provider: anthropic
+  #   model: claude-3-5-haiku-latest
+  #   max_tokens: 1024
+  #
+  # - name: local-ollama-llama3
+  #   provider: ollama
+  #   model: llama3.2
+  #   base_url: http://localhost:11434
+
+# Configure a separate judge model to avoid self-preference bias:
+judge:
+  name: gemini-judge
+  provider: gemini
+  model: gemini-flash-lite-latest
+  temperature: 0.0

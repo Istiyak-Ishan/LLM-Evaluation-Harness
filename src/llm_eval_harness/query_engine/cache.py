@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+from llm_eval_harness.cache.disk_cache import DiskResponseCache, compute_prompt_hash
+
 CACHE_PATH = Path("data/processed/cache.json")
 
 
@@ -27,3 +29,13 @@ def get_cached(cache: dict, qa_id: str, with_context: bool):
 def set_cached(cache: dict, qa_id: str, with_context: bool, response_dict: dict) -> None:
     key = _make_key(qa_id, with_context)
     cache[key] = response_dict
+
+
+__all__ = [
+    "DiskResponseCache",
+    "compute_prompt_hash",
+    "load_cache",
+    "save_cache",
+    "get_cached",
+    "set_cached",
+]

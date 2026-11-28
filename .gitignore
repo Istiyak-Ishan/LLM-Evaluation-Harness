@@ -9,10 +9,16 @@ data/processed/*
 !data/processed/.gitkeep
 reports/*
 !reports/.gitkeep
+!reports/sample_benchmark_v2.json
+!reports/sample_benchmark_v2.html
+!reports/benchmark_v2_live.json
+!reports/benchmark_v2_live.html
 *.log
 .pytest_cache/
+.cache/
 .coverage
 .mypy_cache/
+.ruff_cache/
 *.egg-info/
 build/
 dist/
